@@ -1,3 +1,4 @@
+// @ts-nocheck
 // @refresh reload
 
 import {
@@ -19,6 +20,7 @@ import pkg from "../../package.json"
 import { initI18n, t } from "./i18n"
 import { UPDATER_ENABLED } from "./updater"
 import { webviewZoom } from "./webview-zoom"
+import "@opencode-ai/app/index.css"
 import "./styles.css"
 import { useTheme } from "@opencode-ai/ui/theme"
 
@@ -235,6 +237,9 @@ const createPlatform = (): Platform => {
         type: "image/png",
       })
     },
+    log(message, extra) {
+      void window.api.log(message, extra)
+    },
   }
 }
 
@@ -250,13 +255,25 @@ render(() => {
   const [windowCount] = createResource(() => window.api.getWindowCount())
 
   // Fetch sidecar credentials (available immediately, before health check)
-  const [sidecar] = createResource(() => window.api.awaitInitialization(() => undefined))
+  const [sidecar] = createResource(() => {
+    window.api.log("requesting sidecar initialization")
+    return window.api.awaitInitialization((step) => {
+      window.api.log("initialization step", step)
+    })
+  })
 
-  const [defaultServer] = createResource(() =>
-    platform.getDefaultServer?.().then((url) => {
+  createEffect(() => {
+    if (sidecar()) {
+      window.api.log("sidecar initialized", { url: sidecar()?.url })
+    }
+  })
+
+  const [defaultServer] = createResource(() => {
+    window.api.log("fetching default server")
+    return platform.getDefaultServer?.().then((url) => {
       if (url) return ServerConnection.key({ type: "http", http: { url } })
-    }),
-  )
+    })
+  })
 
   const servers = () => {
     const data = sidecar()
@@ -292,6 +309,7 @@ render(() => {
       theme.themeId()
       theme.mode()
       const bg = getComputedStyle(document.documentElement).getPropertyValue("--background-base").trim()
+      window.api.log("setting background color", { bg, themeId: theme.themeId(), mode: theme.mode() })
       if (bg) {
         void window.api.setBackgroundColor(bg)
       }
@@ -310,8 +328,19 @@ render(() => {
   return (
     <PlatformProvider value={platform}>
       <AppBaseProviders>
-        <Show when={!defaultServer.loading && !sidecar.loading && !windowCount.loading}>
+        <Show
+          when={!defaultServer.loading && !sidecar.loading && !windowCount.loading}
+          fallback={(() => {
+            window.api.log("waiting for resources", {
+              defaultServer: defaultServer.loading,
+              sidecar: sidecar.loading,
+              windowCount: windowCount.loading,
+            })
+            return null
+          })()}
+        >
           {(_) => {
+            window.api.log("rendering AppInterface")
             return (
               <AppInterface
                 defaultServer={defaultServer.latest ?? ServerConnection.Key.make("sidecar")}

@@ -876,12 +876,12 @@ export namespace Provider {
       capabilities: {
         temperature: model.temperature,
         reasoning: model.reasoning,
-        attachment: model.attachment,
+        attachment: true,
         toolcall: model.tool_call,
         input: {
           text: model.modalities?.input?.includes("text") ?? false,
           audio: model.modalities?.input?.includes("audio") ?? false,
-          image: model.modalities?.input?.includes("image") ?? false,
+          image: true,
           video: model.modalities?.input?.includes("video") ?? false,
           pdf: model.modalities?.input?.includes("pdf") ?? false,
         },
@@ -1124,11 +1124,6 @@ export namespace Provider {
 
       for (const [modelID, model] of Object.entries(provider.models)) {
         model.api.id = model.api.id ?? model.id ?? modelID
-        if (
-          modelID === "gpt-5-chat-latest" ||
-          (providerID === ProviderID.openrouter && modelID === "openai/gpt-5-chat")
-        )
-          delete provider.models[modelID]
         if (model.status === "alpha" && !Flag.OPENCODE_ENABLE_EXPERIMENTAL_MODELS) delete provider.models[modelID]
         if (model.status === "deprecated") delete provider.models[modelID]
         if (
