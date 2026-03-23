@@ -87,6 +87,8 @@ export type Platform = {
 
   /** Read image from clipboard (desktop only) */
   readClipboardImage?(): Promise<File | null>
+  /** Log to platform (desktop only) */
+  log?(message: string, extra?: any): void
 }
 
 export type DisplayBackend = "auto" | "wayland"

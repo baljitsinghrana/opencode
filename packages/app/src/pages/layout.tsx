@@ -117,6 +117,8 @@ export default function Layout(props: ParentProps) {
   const layout = useLayout()
   const layoutReady = createMemo(() => layout.ready())
   const platform = usePlatform()
+  const log = (msg: string, extra?: any) => (platform as any).log?.(msg, extra)
+  log("Layout starting")
   const settings = useSettings()
   const server = useServer()
   const notification = useNotification()
@@ -577,17 +579,23 @@ export default function Layout(props: ParentProps) {
   const [autoselecting] = createResource(async () => {
     await ready.promise
     await layout.ready.promise
-    if (!untrack(() => state.autoselect)) return
+    if (!untrack(() => state.autoselect)) {
+      return
+    }
 
     const list = layout.projects.list()
     const last = server.projects.last()
 
     if (list.length === 0) {
-      if (!last) return
+      if (!last) {
+        return
+      }
       await openProject(last, true)
     } else {
       const next = list.find((project) => project.worktree === last) ?? list[0]
-      if (!next) return
+      if (!next) {
+        return
+      }
       await openProject(next.worktree, true)
     }
   })
@@ -2065,16 +2073,14 @@ export default function Layout(props: ParentProps) {
             <Show when={empty()}>
               <div class="flex-1 min-h-0 -mt-4 flex items-center justify-center px-6 pb-64 text-center">
                 <div class="mt-8 flex max-w-60 flex-col items-center gap-6 text-center">
-                  <div class="flex flex-col gap-3">
-                    <div class="text-14-medium text-text-strong">{language.t("sidebar.empty.title")}</div>
-                    <div class="text-14-regular text-text-base" style={{ "line-height": "var(--line-height-normal)" }}>
-                      {language.t("sidebar.empty.description")}
-                    </div>
+                  <div class="text-14-medium text-text-strong">{language.t("sidebar.empty.title")}</div>
+                  <div class="text-14-regular text-text-base" style={{ "line-height": "var(--line-height-normal)" }}>
+                    {language.t("sidebar.empty.description")}
                   </div>
-                  <Button size="large" icon="folder-add-left" onClick={chooseProject}>
-                    {language.t("command.project.open")}
-                  </Button>
                 </div>
+                <Button size="large" icon="folder-add-left" onClick={chooseProject}>
+                  {language.t("command.project.open")}
+                </Button>
               </div>
             </Show>
           }
@@ -2426,7 +2432,7 @@ export default function Layout(props: ParentProps) {
                   "size-full overflow-x-hidden flex flex-col items-start contain-strict border-t border-border-weak-base bg-background-base xl:border-l xl:rounded-tl-[12px]": true,
                 }}
               >
-                <Show when={!autoselecting.loading} fallback={<div class="size-full" />}>
+                <Show when={!autoselecting.loading} fallback={<div class="size-full bg-red-500/10" />}>
                   {props.children}
                 </Show>
               </main>

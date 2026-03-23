@@ -198,6 +198,20 @@ for (const item of targets) {
       OPENCODE_LIBC: item.os === "linux" ? `'${item.abi ?? "glibc"}'` : "",
     },
   })
+  
+  // Copy @parcel/watcher native binding
+  const watcherModule = `node_modules/@parcel/watcher-${item.os}-${item.arch}${item.abi ? `-${item.abi}` : ""}`
+  const watcherPath = path.resolve(dir, watcherModule, "watcher.node")
+  const rootWatcherPath = path.resolve(dir, "../../", watcherModule, "watcher.node")
+  const finalWatcherPath = fs.existsSync(watcherPath) ? watcherPath : rootWatcherPath
+  
+  if (fs.existsSync(finalWatcherPath)) {
+    await $`mkdir -p dist/${name}/bin/build/Release`
+    await $`cp ${finalWatcherPath} dist/${name}/bin/build/Release/watcher.node`
+    console.log(`Copied ${watcherModule}/watcher.node to dist/${name}/bin/build/Release/watcher.node`)
+  } else {
+    console.warn(`Warning: Could not find watcher.node for ${name} at ${finalWatcherPath}`)
+  }
 
   // Smoke test: only run if binary is for current platform
   if (item.os === process.platform && item.arch === process.arch && !item.abi) {

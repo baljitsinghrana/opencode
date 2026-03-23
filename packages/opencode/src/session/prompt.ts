@@ -1138,7 +1138,13 @@ export namespace SessionPrompt {
                     limit = end - (offset - 1)
                   }
                 }
-                const args = { filePath: filepath, offset, limit }
+                const fileSize = await Filesystem.size(filepath)
+                const isLarge = fileSize > 20 * 1024
+                const args = { 
+                  filePath: filepath, 
+                  offset, 
+                  limit: limit ?? (isLarge ? 300 : undefined) 
+                }
 
                 const pieces: Draft<MessageV2.Part>[] = [
                   {

@@ -230,6 +230,7 @@ registerIpcHandlers({
   checkUpdate: async () => checkUpdate(),
   installUpdate: async () => installUpdate(),
   setBackgroundColor: (color) => setBackgroundColor(color),
+  log: (message, extra) => logger.log(`[renderer] ${message}`, extra),
 })
 
 function killSidecar() {

@@ -1,0 +1,3 @@
+Allows you to perform a semantic (vector-based) search across the entire codebase. This is useful for finding code based on concepts or functionality rather than exact string matches.
+Returns relevant code snippets along with their file paths and similarity scores.
+Use this when you want to explore the project structure or find related code for a broad topic.

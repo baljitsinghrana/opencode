@@ -64,6 +64,7 @@ const api: ElectronAPI = {
   checkUpdate: () => ipcRenderer.invoke("check-update"),
   installUpdate: () => ipcRenderer.invoke("install-update"),
   setBackgroundColor: (color: string) => ipcRenderer.invoke("set-background-color", color),
+  log: (message: string, extra?: any) => ipcRenderer.invoke("log", message, extra),
 }
 
 contextBridge.exposeInMainWorld("api", api)

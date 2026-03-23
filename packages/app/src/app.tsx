@@ -170,11 +170,16 @@ function ConnectionGate(props: ParentProps<{ disableHealthCheck?: boolean }>) {
 
   // performs repeated health check with a grace period for
   // non-http connections, otherwise fails instantly
-  const [startupHealthCheck, healthCheckActions] = createResource(() =>
-    props.disableHealthCheck
+  const [startupHealthCheck, healthCheckActions] = createResource(() => {
+    const platform = usePlatform()
+    const log = (msg: string, extra?: any) => (platform as any).log?.(msg, extra)
+
+    return props.disableHealthCheck
       ? true
       : Effect.gen(function* () {
-          if (!server.current) return true
+          if (!server.current) {
+            return true
+          }
           const { http, type } = server.current
 
           while (true) {
@@ -184,11 +189,17 @@ function ConnectionGate(props: ParentProps<{ disableHealthCheck?: boolean }>) {
           }
         }).pipe(
           effectMinDuration(checkMode() === "blocking" ? "1.2 seconds" : 0),
-          Effect.timeoutOrElse({ duration: "10 seconds", onTimeout: () => Effect.succeed(false) }),
+          Effect.timeoutOrElse({
+            duration: "10 seconds",
+            onTimeout: () => {
+              log("health check timeout")
+              return Effect.succeed(false)
+            },
+          }),
           Effect.ensuring(Effect.sync(() => setCheckMode("background"))),
           Effect.runPromise,
-        ),
-  )
+        )
+  })
 
   return (
     <Show

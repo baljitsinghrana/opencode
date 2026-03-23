@@ -12,6 +12,8 @@ import type { MessageV2 } from "./message-v2"
 const log = Log.create({ service: "instruction" })
 
 const FILES = [
+  ".opencode_rules",
+  ".cursorrules",
   "AGENTS.md",
   "CLAUDE.md",
   "CONTEXT.md", // deprecated

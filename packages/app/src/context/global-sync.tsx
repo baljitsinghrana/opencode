@@ -8,6 +8,7 @@ import type {
   Todo,
 } from "@opencode-ai/sdk/v2/client"
 import { showToast } from "@opencode-ai/ui/toast"
+import { Splash } from "@opencode-ai/ui/logo"
 import { getFilename } from "@opencode-ai/util/path"
 import {
   createContext,
@@ -16,12 +17,14 @@ import {
   onCleanup,
   onMount,
   type ParentProps,
+  Show,
   Switch,
   untrack,
   useContext,
 } from "solid-js"
 import { createStore, produce, reconcile } from "solid-js/store"
 import { useLanguage } from "@/context/language"
+import { usePlatform } from "@/context/platform"
 import { Persist, persisted } from "@/utils/persist"
 import type { InitError } from "../pages/error"
 import { useGlobalSDK } from "./global-sdk"
@@ -54,6 +57,7 @@ type GlobalStore = {
 function createGlobalSync() {
   const globalSDK = useGlobalSDK()
   const language = useLanguage()
+  const platform = usePlatform()
   const owner = getOwner()
   if (!owner) throw new Error("GlobalSync must be created within owner")
 
@@ -335,6 +339,7 @@ function createGlobalSync() {
       translate: language.t,
       formatMoreCount: (count) => language.t("common.moreCountSuffix", { count }),
       setGlobalStore: setBootStore,
+      log: platform.log,
     })
   }
 
@@ -391,13 +396,13 @@ function createGlobalSync() {
 const GlobalSyncContext = createContext<ReturnType<typeof createGlobalSync>>()
 
 export function GlobalSyncProvider(props: ParentProps) {
-  const value = createGlobalSync()
+  const sync = createGlobalSync()
   return (
-    <Switch>
-      <Match when={value.ready}>
-        <GlobalSyncContext.Provider value={value}>{props.children}</GlobalSyncContext.Provider>
-      </Match>
-    </Switch>
+    <GlobalSyncContext.Provider value={sync}>
+      <Show when={sync.data.ready} fallback={<Splash />}>
+        {props.children}
+      </Show>
+    </GlobalSyncContext.Provider>
   )
 }
 

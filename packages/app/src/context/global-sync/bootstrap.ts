@@ -39,11 +39,18 @@ export async function bootstrapGlobal(input: {
   translate: (key: string, vars?: Record<string, string | number>) => string
   formatMoreCount: (count: number) => string
   setGlobalStore: SetStoreFunction<GlobalStore>
+  log?: (message: string, extra?: any) => void
 }) {
+  const log = (msg: string, extra?: any) => (input as any).log?.(msg, extra)
+  log("bootstrapGlobal starting")
+
   const health = await input.globalSDK.global
     .health()
     .then((x) => x.data)
     .catch(() => undefined)
+
+  log("bootstrapGlobal health check", health)
+
   if (!health?.healthy) {
     showToast({
       variant: "error",
@@ -55,41 +62,47 @@ export async function bootstrapGlobal(input: {
   }
 
   const tasks = [
-    retry(() =>
-      input.globalSDK.path.get().then((x) => {
+    retry(() => {
+      return input.globalSDK.path.get().then((x) => {
         input.setGlobalStore("path", x.data!)
-      }),
-    ),
-    retry(() =>
-      input.globalSDK.global.config.get().then((x) => {
+      })
+    }),
+    retry(() => {
+      return input.globalSDK.global.config.get().then((x) => {
         input.setGlobalStore("config", x.data!)
-      }),
-    ),
-    retry(() =>
-      input.globalSDK.project.list().then((x) => {
+      })
+    }),
+    retry(() => {
+      return input.globalSDK.project.list().then((x) => {
         const projects = (x.data ?? [])
           .filter((p) => !!p?.id)
           .filter((p) => !!p.worktree && !p.worktree.includes("opencode-test"))
           .slice()
           .sort((a, b) => cmp(a.id, b.id))
         input.setGlobalStore("project", projects)
-      }),
-    ),
-    retry(() =>
-      input.globalSDK.provider.list().then((x) => {
+      })
+    }),
+    retry(() => {
+      return input.globalSDK.provider.list().then((x) => {
         input.setGlobalStore("provider", normalizeProviderList(x.data!))
-      }),
-    ),
-    retry(() =>
-      input.globalSDK.provider.auth().then((x) => {
+      })
+    }),
+    retry(() => {
+      return input.globalSDK.provider.auth().then((x) => {
         input.setGlobalStore("provider_auth", x.data ?? {})
-      }),
-    ),
+      })
+    }),
   ]
 
+  log("awaiting bootstrap tasks")
+  const timeoutId = setTimeout(() => log("bootstrap tasks still pending after 5s"), 5000)
   const results = await Promise.allSettled(tasks)
+  clearTimeout(timeoutId)
+  log("bootstrap tasks finished")
+
   const errors = results.filter((r): r is PromiseRejectedResult => r.status === "rejected").map((r) => r.reason)
   if (errors.length) {
+    log("bootstrap errors", errors[0])
     const message = formatServerError(errors[0], input.translate)
     const more = errors.length > 1 ? input.formatMoreCount(errors.length - 1) : ""
     showToast({
@@ -98,6 +111,7 @@ export async function bootstrapGlobal(input: {
       description: message + more,
     })
   }
+  log("setting globalStore ready")
   input.setGlobalStore("ready", true)
 }
 

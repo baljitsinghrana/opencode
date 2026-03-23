@@ -27,6 +27,20 @@ export namespace SystemPrompt {
 
   export async function environment(model: Provider.Model) {
     const project = Instance.project
+    const isGit = project.vcs === "git"
+    
+    let gitStatus = ""
+    let gitDiff = ""
+    
+    if (isGit) {
+      const { git } = await import("../util/git")
+      const status = await git(["status", "--short"], { cwd: Instance.directory })
+      gitStatus = status.text().trim()
+      
+      const diff = await git(["diff", "--stat"], { cwd: Instance.directory })
+      gitDiff = diff.text().trim()
+    }
+
     return [
       [
         `You are powered by the model named ${model.api.id}. The exact model ID is ${model.providerID}/${model.api.id}`,
@@ -34,13 +48,18 @@ export namespace SystemPrompt {
         `<env>`,
         `  Working directory: ${Instance.directory}`,
         `  Workspace root folder: ${Instance.worktree}`,
-        `  Is directory a git repo: ${project.vcs === "git" ? "yes" : "no"}`,
+        `  Is directory a git repo: ${isGit ? "yes" : "no"}`,
         `  Platform: ${process.platform}`,
         `  Today's date: ${new Date().toDateString()}`,
+        ...(isGit ? [
+          `  Git status:`,
+          gitStatus ? `    ${gitStatus.replace(/\n/g, "\n    ")}` : "    Clean",
+          gitDiff ? `  Git diff summary:\n    ${gitDiff.replace(/\n/g, "\n    ")}` : ""
+        ] : []),
         `</env>`,
         `<directories>`,
         `  ${
-          project.vcs === "git" && false
+          isGit && false
             ? await Ripgrep.tree({
                 cwd: Instance.directory,
                 limit: 50,

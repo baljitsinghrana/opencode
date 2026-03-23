@@ -117,9 +117,15 @@ export namespace LLM {
       ? input.messages
       : [
           ...system.map(
-            (x): ModelMessage => ({
+            (x, i): ModelMessage => ({
               role: "system",
               content: x,
+              ...(i === system.length - 1 &&
+                input.model.providerID.includes("anthropic") && {
+                  experimental_providerMetadata: {
+                    anthropic: { cacheControl: { type: "ephemeral" } },
+                  },
+                }),
             }),
           ),
           ...input.messages,
@@ -255,6 +261,9 @@ export namespace LLM {
           "x-opencode-session": input.sessionID,
           "x-opencode-request": input.user.id,
           "x-opencode-client": Flag.OPENCODE_CLIENT,
+        }),
+        ...(input.model.providerID.includes("anthropic") && {
+          "anthropic-beta": "prompt-caching-2024-07-31",
         }),
         ...input.model.headers,
         ...headers,
